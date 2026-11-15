@@ -7,8 +7,10 @@ namespace EgorLin.Storage.Save
 	[Serializable]
 	public class SaveDocument
 	{
+		public const int CurrentFormatVersion = 1;
+
 		public string SaveId = Guid.NewGuid().ToString();
-		public int FormatVersion = 1;
+		public int FormatVersion = CurrentFormatVersion;
 		public long BinaryTimestampUtc;
 
 		public Dictionary<string, string> MapStates = new();

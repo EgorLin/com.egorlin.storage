@@ -43,6 +43,10 @@ namespace EgorLin.Storage.Services
 			{
 				_saveDocument = new SaveDocument();
 			}
+
+			_saveDocument ??= new SaveDocument();
+			_saveDocument.MapStates ??= new();
+			_saveDocument.MapMigration ??= new();
 		}
 
 		public void Tick()
@@ -57,13 +61,30 @@ namespace EgorLin.Storage.Services
 			}
 		}
 
+		public void Flush()
+		{
+			if (_saveDocument == null || _handlersSave.Count == 0)
+			{
+				return;
+			}
+
+			_currentCooldown = 0f;
+
+			SaveStates();
+		}
+
 		public void Load(IStateHandle handle)
 		{
+			if (handle is IStateHandleWarmup warmup)
+			{
+				warmup.Warmup(_serializerSave);
+			}
+
 			if (_saveDocument.MapStates.TryGetValue(handle.Key, out var data))
 			{
 				handle.Load(_serializerSave, data);
 
-				if (!_saveDocument.MapMigration.TryGetValue(handle.Key, out var stateMigration))
+				if (!_saveDocument.MapMigration.TryGetValue(handle.Key, out var stateMigration) || stateMigration == null)
 				{
 					stateMigration = new StateMigration();
 				}
@@ -75,9 +96,10 @@ namespace EgorLin.Storage.Services
 			}
 			else
 			{
-				var stateMigration = new StateMigration();
-				
-				Migrate(handle, stateMigration);
+				_saveDocument.MapMigration[handle.Key] = new StateMigration
+				{
+					Version = handle.CurrentVersion,
+				};
 			}
 		}
 
@@ -91,17 +113,18 @@ namespace EgorLin.Storage.Services
 			foreach (var stateHandle in _handlersSave)
 			{
 				var data = stateHandle.Save(_serializerSave);
-					
+
 				_saveDocument.MapStates[stateHandle.Key] = data;
 			}
 
+			_saveDocument.FormatVersion = SaveDocument.CurrentFormatVersion;
 			_saveDocument.BinaryTimestampUtc = _providerTime.TimeNowUtc.ToBinary();
-				
+
 			var saveDocumentSerialized = _serializerSave.Serialize(_saveDocument);
-				
+
 			_storage.Set(_configSaveService.Key, saveDocumentSerialized);
 			_storage.Save();
-				
+
 			_handlersSave.Clear();
 		}
 

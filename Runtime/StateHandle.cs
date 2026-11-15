@@ -9,7 +9,7 @@ using EgorLin.Storage.StateMigrations;
 
 namespace EgorLin.Storage
 {
-    public sealed class StateHandle<TState> : IStateHandle where TState : struct, IState
+    public sealed class StateHandle<TState> : IStateHandle, IStateHandleWarmup where TState : struct, IState
     {
         private readonly ISchedulerSave _schedulerSave;
 
@@ -34,30 +34,43 @@ namespace EgorLin.Storage
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal ref readonly TState GetReadonlyRef()
+        internal void EnsureLoaded()
         {
             if (!_isLoaded)
             {
                 Load();
             }
-            
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal ref readonly TState GetReadonlyRef()
+        {
+            EnsureLoaded();
+
             return ref _value;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal ref TState GetWriteRef()
         {
-            if (!_isLoaded)
-            {
-                Load();
-            }
-            
+            EnsureLoaded();
+
             return ref _value;
         }
 
         public string Save(ISerializerSave serializer)
         {
+            EnsureLoaded();
+
             return serializer.Serialize(_value);
+        }
+
+        public void Warmup(ISerializerSave serializer)
+        {
+            if (serializer is ISerializerSaveWarmup warmup)
+            {
+                warmup.Warmup(typeof(TState));
+            }
         }
 
         public void Load(ISerializerSave serializer, string value)
@@ -74,15 +87,18 @@ namespace EgorLin.Storage
 
         public void Migrate(StateMigration stateMigration)
         {
+            var version = stateMigration.Version;
+
             foreach (var migrationStep in _migrationSteps)
             {
-                if (stateMigration.Version < migrationStep.Version)
+                if (version < migrationStep.Version)
                 {
                     migrationStep.Migrate(ref _value);
+                    version = migrationStep.Version;
                 }
-
-                stateMigration.Version = migrationStep.Version;
             }
+
+            stateMigration.Version = System.Math.Max(version, CurrentVersion);
         }
 
         private void Load()

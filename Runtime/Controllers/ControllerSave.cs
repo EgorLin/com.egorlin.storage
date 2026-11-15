@@ -20,6 +20,14 @@ namespace EgorLin.Storage.Controllers
 			}
 		}
 
+		public void Flush()
+		{
+			foreach (var serviceSave in _serviceSaves)
+			{
+				serviceSave.Flush();
+			}
+		}
+
 		public void Save(IStateHandle handle)
 		{
 			foreach (var serviceSave in _serviceSaves)

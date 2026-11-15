@@ -9,5 +9,6 @@ namespace EgorLin.Storage.Services
 		void Save(IStateHandle handle);
 		void Load(IStateHandle handle);
 		void Tick();
+		void Flush();
 	}
 }

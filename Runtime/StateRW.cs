@@ -16,6 +16,7 @@ namespace EgorLin.Storage
         /// </summary>
         public ref TState Write {
             get {
+                _handle.EnsureLoaded();
                 _handle.MarkDirty();
                 return ref _handle.GetWriteRef();
             }
