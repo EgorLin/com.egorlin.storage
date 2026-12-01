@@ -5,11 +5,17 @@ using EgorLin.Storage.Serializer;
 using EgorLin.Storage.StateMigrations;
 using EgorLin.Storage.Storage;
 using EgorLin.Storage.Time;
+using Unity.Profiling;
 
 namespace EgorLin.Storage.Services
 {
 	public class ServiceSave : IServiceSave
 	{
+		private static readonly ProfilerMarker SaveMarker = new ProfilerMarker("Storage.Save.Total");
+		private static readonly ProfilerMarker StateMarker = new ProfilerMarker("Storage.Save.State");
+		private static readonly ProfilerMarker DocumentMarker = new ProfilerMarker("Storage.Save.Document");
+		private static readonly ProfilerMarker StorageMarker = new ProfilerMarker("Storage.Save.Set");
+
 		private readonly ConfigSaveService _configSaveService;
 		private readonly IStorage _storage;
 		private readonly ISerializerSave _serializerSave;
@@ -37,7 +43,9 @@ namespace EgorLin.Storage.Services
 			if (_storage.Has(_configSaveService.Key))
 			{
 				var rawSaveDocument = _storage.Get(_configSaveService.Key);
-				_saveDocument = _serializerSave.Deserialize<SaveDocument>(rawSaveDocument);
+				_saveDocument = _serializerSave is ISerializerSaveDocument documentSerializer
+					? documentSerializer.DeserializeDocument(rawSaveDocument)
+					: _serializerSave.Deserialize<SaveDocument>(rawSaveDocument);
 			}
 			else
 			{
@@ -112,22 +120,38 @@ namespace EgorLin.Storage.Services
 
 		private void SaveStates()
 		{
-			foreach (var stateHandle in _handlersSave)
+			using (SaveMarker.Auto())
 			{
-				var data = stateHandle.Save(_serializerSave);
+				foreach (var stateHandle in _handlersSave)
+				{
+					using (StateMarker.Auto())
+					{
+						var data = stateHandle.Save(_serializerSave);
 
-				_saveDocument.MapStates[stateHandle.Key] = data;
+						_saveDocument.MapStates[stateHandle.Key] = data;
+					}
+				}
+
+				_saveDocument.FormatVersion = SaveDocument.CurrentFormatVersion;
+				_saveDocument.BinaryTimestampUtc = _providerTime.TimeNowUtc.ToBinary();
+
+				string saveDocumentSerialized;
+
+				using (DocumentMarker.Auto())
+				{
+					saveDocumentSerialized = _serializerSave is ISerializerSaveDocument documentSerializer
+						? documentSerializer.SerializeDocument(_saveDocument)
+						: _serializerSave.Serialize(_saveDocument);
+				}
+
+				using (StorageMarker.Auto())
+				{
+					_storage.Set(_configSaveService.Key, saveDocumentSerialized);
+					_storage.Save();
+				}
+
+				_handlersSave.Clear();
 			}
-
-			_saveDocument.FormatVersion = SaveDocument.CurrentFormatVersion;
-			_saveDocument.BinaryTimestampUtc = _providerTime.TimeNowUtc.ToBinary();
-
-			var saveDocumentSerialized = _serializerSave.Serialize(_saveDocument);
-
-			_storage.Set(_configSaveService.Key, saveDocumentSerialized);
-			_storage.Save();
-
-			_handlersSave.Clear();
 		}
 
 		private void Migrate(IStateHandle stateHandle, StateMigration stateMigration)
