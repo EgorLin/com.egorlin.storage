@@ -21,6 +21,7 @@ namespace EgorLin.Storage.Extensions
 
             container.BindSingleton(typeof(StateRO<TState>), typeof(StateRO<TState>));
 
+            container.BindSingleton(typeof(MigrationDummy<TState>), typeof(Migration<TState>));
             container.BindSingleton(typeof(StateInitializerDummy<TState>), typeof(StateInitializer<TState>));
 
             return new DiContainerMigration<TState>(container);
@@ -44,6 +45,7 @@ namespace EgorLin.Storage.Extensions
             container.BindSingleton(typeof(StateRW<TState>), typeof(StateRW<TState>));
             container.BindSingleton(typeof(StateRO<TState>), typeof(StateRO<TState>));
 
+            container.BindSingleton(typeof(MigrationDummy<TState>), typeof(Migration<TState>));
             container.BindSingleton(typeof(StateInitializerDummy<TState>), typeof(StateInitializer<TState>));
 
             return new DiContainerMigration<TState>(container);
