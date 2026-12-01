@@ -96,6 +96,8 @@ namespace EgorLin.Storage.Services
 			}
 			else
 			{
+				handle.Initialize();
+
 				_saveDocument.MapMigration[handle.Key] = new StateMigration
 				{
 					Version = handle.CurrentVersion,

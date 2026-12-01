@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using EgorLin.Storage.Save;
 using EgorLin.Storage.Serializer;
 using EgorLin.Storage.Services;
+using EgorLin.Storage.StateInitializers;
 using EgorLin.Storage.StateMigrations;
 
 namespace EgorLin.Storage
@@ -16,6 +17,7 @@ namespace EgorLin.Storage
         private TState _value;
         private StateAttribute _attribute;
         private List<Migration<TState>> _migrationSteps;
+        private readonly List<StateInitializer<TState>> _initializers;
 
         private StateAttribute StateAttribute  => _attribute ??= typeof(TState).GetCustomAttribute<StateAttribute>();
 
@@ -27,10 +29,12 @@ namespace EgorLin.Storage
 
         private bool _isLoaded;
 
-        public StateHandle(ISchedulerSave schedulerSave, IEnumerable<Migration<TState>> migrationSteps)
+        public StateHandle(ISchedulerSave schedulerSave, IEnumerable<Migration<TState>> migrationSteps,
+            IEnumerable<StateInitializer<TState>> initializers)
         {
             _schedulerSave = schedulerSave;
             _migrationSteps = GetMigrationSteps(migrationSteps);
+            _initializers = new List<StateInitializer<TState>>(initializers);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -83,6 +87,14 @@ namespace EgorLin.Storage
         internal void MarkDirty()
         {
             _schedulerSave.Save(this);
+        }
+
+        public void Initialize()
+        {
+            foreach (var initializer in _initializers)
+            {
+                initializer.Initialize(ref _value);
+            }
         }
 
         public void Migrate(StateMigration stateMigration)

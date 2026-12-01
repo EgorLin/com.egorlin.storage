@@ -9,6 +9,7 @@ namespace EgorLin.Storage
 		SaveDomain Domain { get; }
 		int CurrentVersion { get; }
 		string Key { get; }
+		void Initialize();
 		void Migrate(StateMigration stateMigration);
 		string Save(ISerializerSave serializer);
 		void Load(ISerializerSave serializer, string value);
