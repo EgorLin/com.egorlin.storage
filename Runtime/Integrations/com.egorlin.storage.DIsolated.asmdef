@@ -1,0 +1,25 @@
+{
+    "name": "com.egorlin.storage.DIsolated",
+    "rootNamespace": "EgorLin.Storage",
+    "references": [
+        "com.egorlin.storage",
+        "com.egorlin.disolated"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "STORAGE_DISOLATATED"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.egorlin.disolated",
+            "expression": "1.0.0",
+            "define": "STORAGE_DISOLATATED"
+        }
+    ],
+    "noEngineReferences": false
+}

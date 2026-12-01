@@ -20,6 +20,14 @@ namespace EgorLin.Storage.Controllers
 			}
 		}
 
+		public void Tick()
+		{
+			foreach (var serviceSave in _serviceSaves)
+			{
+				serviceSave.Tick();
+			}
+		}
+
 		public void Flush()
 		{
 			foreach (var serviceSave in _serviceSaves)

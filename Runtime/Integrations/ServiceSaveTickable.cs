@@ -1,9 +1,8 @@
-#if STORAGE_DISOLATATED
 using EgorLin.DIsolated.LifeCycle;
 
 namespace EgorLin.Storage.Services
 {
-    public class ServiceSaveTickable :ITickable
+    public class ServiceSaveTickable : ILateTickable
     {
         private readonly IServiceSave _serviceSave;
 
@@ -11,11 +10,10 @@ namespace EgorLin.Storage.Services
         {
             _serviceSave = serviceSave;
         }
-        
-        public void Tick()
+
+        public void LateTick()
         {
             _serviceSave.Tick();
         }
     }
 }
-#endif
